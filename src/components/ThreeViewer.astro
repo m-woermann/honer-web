@@ -630,14 +630,14 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 
 // Get the data passed from frontmatter via window
-const {positioningData, speakerConfigs, basePath} = (window as any).speakerData;
-const stacks = positioningData.stacks;
+const {positioningData: posData, speakerConfigs: spConfigs, basePath: appBasePath} = (window as any).speakerData;
+const speakerStacks = posData.stacks;
 
 // Helper to resolve asset paths relative to base URL
-const resolvePath = (path: string) => {
+const resolveAssetPath = (path: string) => {
     // Remove leading slash if present to avoid double slashes with basePath
     const cleanPath = path.startsWith('/') ? path.substring(1) : path;
-    return `${basePath}${cleanPath}`;
+    return `${appBasePath}${cleanPath}`;
 };
 
 //=============================================================================
@@ -1262,7 +1262,7 @@ window.addEventListener('wheel', (event: WheelEvent) => {
 // Model Loading
 //=============================================================================
 const dracoLoader = new DRACOLoader();
-dracoLoader.setDecoderPath(resolvePath('draco/'));
+dracoLoader.setDecoderPath(resolveAssetPath('draco/'));
 
 const gltfLoader = new GLTFLoader();
 gltfLoader.setDRACOLoader(dracoLoader);
@@ -1277,11 +1277,11 @@ gltfLoader.setDRACOLoader(dracoLoader);
 
 console.log('=== ThreeViewer Debug Info ===');
 console.log('Window speakerData available:', !!(window as any).speakerData);
-console.log('Base path:', basePath);
-console.log('Number of stacks:', stacks.length);
-console.log('Speaker configs available:', Object.keys(speakerConfigs).length);
-console.log('Stack names:', stacks.map((s: any) => s.name));
-console.log('Speaker config IDs:', Object.keys(speakerConfigs));
+console.log('Base path:', appBasePath);
+console.log('Number of stacks:', speakerStacks.length);
+console.log('Speaker configs available:', Object.keys(spConfigs).length);
+console.log('Stack names:', speakerStacks.map((s: any) => s.name));
+console.log('Speaker config IDs:', Object.keys(spConfigs));
 
 // Model cache to avoid loading the same model multiple times
 const modelCache = new Map<string, THREE.Group>();
@@ -1290,14 +1290,14 @@ const edgeGeometryCache = new Map<THREE.BufferGeometry, THREE.EdgesGeometry>();
 
 // Collect all unique speaker models from stacks
 const uniqueModels = new Set<string>();
-stacks.forEach(stack => {
+speakerStacks.forEach(stack => {
     stack.speakers.forEach((speaker: any) => {
         uniqueModels.add(speaker.model);
     });
 });
 
 // Also add all individual speakers from config (standalone speakers not in stacks)
-Object.keys(speakerConfigs).forEach(speakerId => {
+Object.keys(spConfigs).forEach(speakerId => {
     uniqueModels.add(speakerId);
 });
 
@@ -1400,7 +1400,7 @@ function updateLoadingProgress() {
 
 // Function to load individual speaker config 
 function loadSpeakerConfig(modelName: string): any {
-    const config = speakerConfigs[modelName as keyof typeof speakerConfigs];
+    const config = spConfigs[modelName as keyof typeof spConfigs];
     if (config) {
         speakerMetadataCache.set(modelName, config);
         return config;
@@ -1429,7 +1429,7 @@ async function loadAllSpeakers() {
             const config = loadSpeakerConfig(modelName);
             
             await new Promise<THREE.Group>((resolve, reject) => {
-                const modelPath = resolvePath(`${modelName}.glb`);
+                const modelPath = resolveAssetPath(`${modelName}.glb`);
                 console.log(`Loading GLTF file: ${modelPath}`);
                 
                 // Check if model is already in cache
@@ -1493,13 +1493,13 @@ if (totalModels === 0) {
 function initializeStacks() {
     let currentX = 0;
     
-    stacks.forEach((stack: any, stackIndex: number) => {
+    speakerStacks.forEach((stack: any, stackIndex: number) => {
         stackPositions.push(currentX);
         
         stack.speakers.forEach((speaker: any) => {
             const modelName = speaker.model;
-            // Use resolvePath here as well to match the cache key
-            const modelPath = resolvePath(`${modelName}.glb`);
+            // Use resolveAssetPath here as well to match the cache key
+            const modelPath = resolveAssetPath(`${modelName}.glb`);
             const templateModel = modelCache.get(modelPath);
             const speakerConfig = speakerMetadataCache.get(modelName);
             
@@ -1556,14 +1556,14 @@ function initializeStacks() {
     });
     
     // Calculate middle stack index and position camera on it
-    const middleStackIndex = Math.floor(stacks.length / 2);
+    const middleStackIndex = Math.floor(speakerStacks.length / 2);
     currentStackIndex = middleStackIndex;
     cameraTargetX = stackPositions[middleStackIndex];
     
     // Set initial camera position to center on middle stack
     camera.position.x = stackPositions[middleStackIndex];
     
-    console.log(`Positioned camera on middle stack ${middleStackIndex} of ${stacks.length} stacks at x=${stackPositions[middleStackIndex]}`);
+    console.log(`Positioned camera on middle stack ${middleStackIndex} of ${speakerStacks.length} stacks at x=${stackPositions[middleStackIndex]}`);
     
     // Add individual speakers not in stacks
     addIndividualSpeakers(currentX);
@@ -1573,14 +1573,14 @@ function addIndividualSpeakers(startX: number) {
     const stackModelIds = new Set<string>();
     
     // Collect all speaker IDs already used in stacks
-    stacks.forEach(stack => {
+    speakerStacks.forEach(stack => {
         stack.speakers.forEach((speaker: any) => {
             stackModelIds.add(speaker.model);
         });
     });
     
     // Find speakers not in any stack
-    const individualSpeakers = Object.keys(speakerConfigs).filter(speakerId => 
+    const individualSpeakers = Object.keys(spConfigs).filter(speakerId => 
         !stackModelIds.has(speakerId)
     );
     
@@ -1590,7 +1590,7 @@ function addIndividualSpeakers(startX: number) {
     let currentX = startX + 3000; // Some spacing after stacks
     
     individualSpeakers.forEach((speakerId) => {
-        const modelPath = resolvePath(`${speakerId}.glb`);
+        const modelPath = resolveAssetPath(`${speakerId}.glb`);
         const templateModel = modelCache.get(modelPath);
         const speakerConfig = speakerMetadataCache.get(speakerId);
         
@@ -1660,8 +1660,8 @@ function navigateToStack(direction: number) {
     
     // Cycle through stacks (wrap around)
     if (nextIndex < 0) {
-        nextIndex = stacks.length - 1;
-    } else if (nextIndex >= stacks.length) {
+        nextIndex = speakerStacks.length - 1;
+    } else if (nextIndex >= speakerStacks.length) {
         nextIndex = 0;
     }
     
