@@ -629,6 +629,17 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 
+// Get the data passed from frontmatter via window
+const {positioningData, speakerConfigs, basePath} = (window as any).speakerData;
+const stacks = positioningData.stacks;
+
+// Helper to resolve asset paths relative to base URL
+const resolvePath = (path: string) => {
+    // Remove leading slash if present to avoid double slashes with basePath
+    const cleanPath = path.startsWith('/') ? path.substring(1) : path;
+    return `${basePath}${cleanPath}`;
+};
+
 //=============================================================================
 // Scene Setup
 //=============================================================================
@@ -1262,16 +1273,7 @@ gltfLoader.setDRACOLoader(dracoLoader);
 // Individual speaker configs: /config/speakers/[name].json + /[name].glb
 // Positioning config: src/config/positioning.json
 
-// Get the data passed from frontmatter via window
-const {positioningData, speakerConfigs, basePath} = (window as any).speakerData;
-const stacks = positioningData.stacks;
-
-// Helper to resolve asset paths relative to base URL
-const resolvePath = (path: string) => {
-    // Remove leading slash if present to avoid double slashes with basePath
-    const cleanPath = path.startsWith('/') ? path.substring(1) : path;
-    return `${basePath}${cleanPath}`;
-};
+// Get the data passed from frontmatter via window (moved to top)
 
 console.log('=== ThreeViewer Debug Info ===');
 console.log('Window speakerData available:', !!(window as any).speakerData);
