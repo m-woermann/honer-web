@@ -1,12 +1,13 @@
 ---
 // ThreeViewer.astro - A Three.js viewer component for Astro
 import positioningData from '../config/positioning.json';
+
 // Dynamically import all speaker JSON files from config/speakers directories
-const speakerFiles = await Astro.glob('../config/speakers/*.json');
+const speakerFiles = import.meta.glob('../config/speakers/*.json', { eager: true });
 
 // Create speaker config map from dynamically imported configs
 const speakerConfigs: Record<string, any> = {};
-speakerFiles.forEach(speakerFile => {
+Object.values(speakerFiles).forEach((speakerFile: any) => {
     const config = speakerFile.default;
     speakerConfigs[config.id] = config;
     console.log('Loaded speaker config:', config.id, config.name);
@@ -15,6 +16,8 @@ speakerFiles.forEach(speakerFile => {
 console.log('Total speaker configs loaded:', Object.keys(speakerConfigs).length);
 console.log('Available speaker IDs:', Object.keys(speakerConfigs));
 console.log('Positioning stacks loaded:', positioningData.stacks.length);
+
+const basePath = import.meta.env.BASE_URL;
 ---
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -94,10 +97,11 @@ console.log('Positioning stacks loaded:', positioningData.stacks.length);
 </div>
 
 <!-- Pass data from frontmatter to client script -->
-<script is:inline define:vars={{positioningData, speakerConfigs}}>
+<script is:inline define:vars={{positioningData, speakerConfigs, basePath}}>
   // @ts-nocheck
-  window.speakerData = {positioningData, speakerConfigs};
+  window.speakerData = {positioningData, speakerConfigs, basePath};
   console.log('Client-side data loaded:');
+  console.log('- Base path:', basePath);
   console.log('- Positioning stacks:', positioningData.stacks.length);
   console.log('- Speaker configs:', Object.keys(speakerConfigs).length);
   console.log('- Available speakers:', Object.keys(speakerConfigs));
@@ -1247,7 +1251,7 @@ window.addEventListener('wheel', (event: WheelEvent) => {
 // Model Loading
 //=============================================================================
 const dracoLoader = new DRACOLoader();
-dracoLoader.setDecoderPath('/draco/');
+dracoLoader.setDecoderPath(resolvePath('draco/'));
 
 const gltfLoader = new GLTFLoader();
 gltfLoader.setDRACOLoader(dracoLoader);
@@ -1259,11 +1263,19 @@ gltfLoader.setDRACOLoader(dracoLoader);
 // Positioning config: src/config/positioning.json
 
 // Get the data passed from frontmatter via window
-const {positioningData, speakerConfigs} = (window as any).speakerData;
+const {positioningData, speakerConfigs, basePath} = (window as any).speakerData;
 const stacks = positioningData.stacks;
+
+// Helper to resolve asset paths relative to base URL
+const resolvePath = (path: string) => {
+    // Remove leading slash if present to avoid double slashes with basePath
+    const cleanPath = path.startsWith('/') ? path.substring(1) : path;
+    return `${basePath}${cleanPath}`;
+};
 
 console.log('=== ThreeViewer Debug Info ===');
 console.log('Window speakerData available:', !!(window as any).speakerData);
+console.log('Base path:', basePath);
 console.log('Number of stacks:', stacks.length);
 console.log('Speaker configs available:', Object.keys(speakerConfigs).length);
 console.log('Stack names:', stacks.map((s: any) => s.name));
@@ -1415,7 +1427,7 @@ async function loadAllSpeakers() {
             const config = loadSpeakerConfig(modelName);
             
             await new Promise<THREE.Group>((resolve, reject) => {
-                const modelPath = `/${modelName}.glb`;
+                const modelPath = resolvePath(`${modelName}.glb`);
                 console.log(`Loading GLTF file: ${modelPath}`);
                 
                 // Check if model is already in cache
@@ -1484,7 +1496,8 @@ function initializeStacks() {
         
         stack.speakers.forEach((speaker: any) => {
             const modelName = speaker.model;
-            const modelPath = `/${modelName}.glb`;
+            // Use resolvePath here as well to match the cache key
+            const modelPath = resolvePath(`${modelName}.glb`);
             const templateModel = modelCache.get(modelPath);
             const speakerConfig = speakerMetadataCache.get(modelName);
             
@@ -1575,7 +1588,7 @@ function addIndividualSpeakers(startX: number) {
     let currentX = startX + 3000; // Some spacing after stacks
     
     individualSpeakers.forEach((speakerId) => {
-        const modelPath = `/${speakerId}.glb`;
+        const modelPath = resolvePath(`${speakerId}.glb`);
         const templateModel = modelCache.get(modelPath);
         const speakerConfig = speakerMetadataCache.get(speakerId);
         
