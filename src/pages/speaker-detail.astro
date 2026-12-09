@@ -822,6 +822,8 @@ const basePath = import.meta.env.BASE_URL;
             }
             
             let currentSlide = 0;
+            let isTransitioning = false;
+            let pendingSlide: number | null = null;
             
             // Create single image element
             const imgElement = document.createElement('img');
@@ -843,15 +845,15 @@ const basePath = import.meta.env.BASE_URL;
             }
             
             function updateImage() {
+                isTransitioning = true;
                 // Fade out
                 imgElement.style.opacity = '0';
                 
                 setTimeout(() => {
                     // Change source
                     const src = displayImages[currentSlide];
-                    const cacheBustSrc = `${src}?v=${Date.now()}`; // Keep cache busting for now
-                    console.log(`Switching to slide ${currentSlide}: ${cacheBustSrc}`);
-                    imgElement.src = cacheBustSrc;
+                    console.log(`Switching to slide ${currentSlide}: ${src}`);
+                    imgElement.src = src;
                     
                     // Update dots
                     const dots = document.querySelectorAll('.carousel-dot');
@@ -868,10 +870,19 @@ const basePath = import.meta.env.BASE_URL;
                     // Fade in after image loads (or small delay)
                     imgElement.onload = () => {
                         imgElement.style.opacity = '1';
+                        isTransitioning = false;
+                        if (pendingSlide !== null && pendingSlide !== currentSlide) {
+                            const next = pendingSlide;
+                            pendingSlide = null;
+                            goToSlide(next);
+                        }
                     };
-                    // Fallback if cached/fast
+                    // Fallback if cached/fast or onload doesn't fire in time
                     setTimeout(() => {
                         imgElement.style.opacity = '1';
+                        if (isTransitioning) {
+                            isTransitioning = false;
+                        }
                     }, 50);
                 }, 300); // Wait for fade out
             }
@@ -881,6 +892,10 @@ const basePath = import.meta.env.BASE_URL;
             
             function goToSlide(index) {
                 if (index === currentSlide) return;
+                if (isTransitioning) {
+                    pendingSlide = index;
+                    return;
+                }
                 currentSlide = index;
                 updateImage();
             }
