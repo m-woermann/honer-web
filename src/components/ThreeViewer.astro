@@ -920,7 +920,7 @@ function handleHover(clientX: number, clientY: number) {
                 document.body.style.cursor = 'pointer';
             } else {
                 document.body.style.cursor = 'default';
-        n}
+            }
             
             hoverTimeout = null;
             pendingHoverObject = null;
@@ -1538,6 +1538,7 @@ function initializeStacks() {
             // Add metadata using the loaded config
             (renderGroup as any).stackIndex = stackIndex;
             renderGroup.userData = {
+                id: modelName,
                 speakerType: speakerConfig.name,
                 name: speakerConfig.name,
                 description: speakerConfig.description,
@@ -1619,6 +1620,7 @@ function addIndividualSpeakers(startX: number) {
         // Add metadata
         (renderGroup as any).stackIndex = -1; // Mark as individual speaker
         renderGroup.userData = {
+            id: speakerId,
             speakerType: speakerConfig.name,
             name: speakerConfig.name,
             description: speakerConfig.description,

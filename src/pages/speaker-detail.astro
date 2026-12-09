@@ -535,13 +535,18 @@ const basePath = import.meta.env.BASE_URL;
         // This ensures we have the latest data (like images) even if sessionStorage is stale
         console.log('Server Configs Available:', window.serverSpeakerConfigs);
         
-        if (speakerData.name && window.serverSpeakerConfigs) {
-            // Normalize names for comparison (trim, lowercase) to be safe
-            const targetName = speakerData.name.trim().toLowerCase();
-            const freshConfig = window.serverSpeakerConfigs.find(c => c.name.trim().toLowerCase() === targetName);
+        if (window.serverSpeakerConfigs) {
+            // Prefer matching by stable speaker id, then fallback to normalized name.
+            const targetId = speakerData.id ? String(speakerData.id).trim().toLowerCase() : '';
+            const targetName = speakerData.name ? speakerData.name.trim().toLowerCase() : '';
+            const freshConfig = window.serverSpeakerConfigs.find(c => {
+                const configId = c.id ? String(c.id).trim().toLowerCase() : '';
+                const configName = c.name ? c.name.trim().toLowerCase() : '';
+                return (targetId && configId === targetId) || (!targetId && targetName && configName === targetName);
+            });
             
             if (freshConfig) {
-                console.log('Found fresh config for:', speakerData.name);
+                console.log('Found fresh config for:', freshConfig.id || speakerData.name);
                 // Merge fresh config into speakerData, preferring fresh data
                 // We keep modelPath from sessionStorage if it exists, as it might be dynamic
                 const modelPath = speakerData.modelPath;
@@ -551,8 +556,12 @@ const basePath = import.meta.env.BASE_URL;
                 // Ensure speakerType is set (it might be called 'name' in config)
                 if (!speakerData.speakerType) speakerData.speakerType = freshConfig.name;
             } else {
-                console.warn('Could not find fresh config for:', speakerData.name);
+                console.warn('Could not find fresh config for:', speakerData.id || speakerData.name);
             }
+        }
+
+        if (!Array.isArray(speakerData.images)) {
+            speakerData.images = [];
         }
 
         console.log('Speaker Detail Data (Final):', speakerData); // Debug log
