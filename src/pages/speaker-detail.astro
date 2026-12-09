@@ -3,6 +3,7 @@
 // Load all speaker configs to ensure we have the latest data
 const speakerFiles = await Astro.glob('../config/speakers/*.json');
 const speakerConfigs = speakerFiles.map(file => file.default);
+const basePath = import.meta.env.BASE_URL;
 ---
 <!DOCTYPE html>
 <html lang="en">
@@ -19,7 +20,7 @@ const speakerConfigs = speakerFiles.map(file => file.default);
     <div class="desktop-header">
         <div class="desktop-nav-container">
             <button id="backButtonDesktop" class="back-button-desktop">BACK</button>
-            <a href="/" class="back-button-desktop">HOME</a>
+            <a href={basePath} class="back-button-desktop">HOME</a>
         </div>
     </div>
     
@@ -501,9 +502,10 @@ const speakerConfigs = speakerFiles.map(file => file.default);
         }
     </style>
 
-    <script is:inline define:vars={{speakerConfigs}}>
+    <script is:inline define:vars={{speakerConfigs, basePath}}>
         // @ts-nocheck
         window.serverSpeakerConfigs = speakerConfigs;
+        window.appBasePath = basePath;
     </script>
 
     <script>
@@ -511,11 +513,17 @@ const speakerConfigs = speakerFiles.map(file => file.default);
         import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
         import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 
+        const appBasePath = (window as any).appBasePath || '/';
+        const resolveAssetPath = (path: string) => {
+            const cleanPath = path.startsWith('/') ? path.substring(1) : path;
+            return `${appBasePath}${cleanPath}`;
+        };
+
         // Get speaker data from sessionStorage
         const speakerDataString = sessionStorage.getItem('speakerDetail');
         if (!speakerDataString) {
             // If no data, redirect back
-            window.location.href = '/';
+            window.location.href = appBasePath;
         }
 
         let speakerData = JSON.parse(speakerDataString || '{}');
@@ -597,7 +605,7 @@ const speakerConfigs = speakerFiles.map(file => file.default);
             if (speakerData.datasheet) {
                 const datasheetCard = document.createElement('a');
                 datasheetCard.className = 'spec-card';
-                datasheetCard.href = speakerData.datasheet;
+                datasheetCard.href = resolveAssetPath(speakerData.datasheet);
                 datasheetCard.setAttribute('download', '');
                 datasheetCard.target = '_blank';
                 datasheetCard.style.textDecoration = 'none';
@@ -678,7 +686,7 @@ const speakerConfigs = speakerFiles.map(file => file.default);
 
         // Load the specific speaker model
         const dracoLoader = new DRACOLoader();
-        dracoLoader.setDecoderPath('/draco/');
+        dracoLoader.setDecoderPath(resolveAssetPath('draco/'));
 
         const gltfLoader = new GLTFLoader();
         gltfLoader.setDRACOLoader(dracoLoader);
@@ -686,13 +694,13 @@ const speakerConfigs = speakerFiles.map(file => file.default);
         let model: THREE.Object3D | null = null;
         
         // Determine the correct model path
-        let modelPath = '/speaker.glb'; // default fallback
+        let modelPath = resolveAssetPath('speaker.glb'); // default fallback
         if (speakerData.modelPath) {
-            modelPath = speakerData.modelPath;
+            modelPath = resolveAssetPath(speakerData.modelPath);
         } else if (speakerData.speakerType === 'Subwoofer') {
-            modelPath = '/sub.glb';
+            modelPath = resolveAssetPath('sub.glb');
         } else if (speakerData.speakerType === 'Top') {
-            modelPath = '/speaker.glb';
+            modelPath = resolveAssetPath('speaker.glb');
         }
         
         console.log('Loading model:', modelPath, 'for speaker type:', speakerData.speakerType); // Debug log
@@ -789,7 +797,7 @@ const speakerConfigs = speakerFiles.map(file => file.default);
         console.log('Speaker Data in Detail Page:', speakerData);
         console.log('Images in Speaker Data:', speakerData.images);
         
-        const displayImages = speakerData.images || [];
+        const displayImages = (speakerData.images || []).map((imagePath: string) => resolveAssetPath(imagePath));
         console.log('Display Images:', displayImages);
         
         if (displayImages.length > 0 && carouselSection && carousel) {

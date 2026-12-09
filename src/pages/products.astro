@@ -4,13 +4,18 @@ import StaticPageLayout from '../components/StaticPageLayout.astro';
 
 // Dynamically import all speaker JSON files from config/speakers directories
 const speakerFiles = await Astro.glob('../config/speakers/*.json');
+const basePath = import.meta.env.BASE_URL;
+const resolveAssetPath = (path: string) => {
+    const cleanPath = path.startsWith('/') ? path.substring(1) : path;
+    return `${basePath}${cleanPath}`;
+};
 
 // Create products array from dynamically imported speaker configs
 const products = speakerFiles.map(speakerFile => {
     const speakerConfig = speakerFile.default;
     return {
         id: speakerConfig.id,
-        modelPath: `/${speakerConfig.id}.glb`,
+        modelPath: resolveAssetPath(`${speakerConfig.id}.glb`),
         ...speakerConfig
     };
 });
@@ -224,7 +229,7 @@ speakerFiles.forEach(speakerFile => {
 
             // Load the model
             const dracoLoader = new DRACOLoader();
-            dracoLoader.setDecoderPath('/draco/');
+            dracoLoader.setDecoderPath(resolveAssetPath('draco/'));
 
             const gltfLoader = new GLTFLoader();
             gltfLoader.setDRACOLoader(dracoLoader);
@@ -368,11 +373,11 @@ speakerFiles.forEach(speakerFile => {
                         name: speakerConfig.name,
                         description: speakerConfig.description,
                         specs: speakerConfig.specs,
-                        modelPath: `/${speakerConfig.id}.glb`
+                        modelPath: resolveAssetPath(`${speakerConfig.id}.glb`)
                     };
                     
                     sessionStorage.setItem('speakerDetail', JSON.stringify(speakerDetail));
-                    window.location.href = '/speaker-detail';
+                    window.location.href = resolveAssetPath('speaker-detail');
                 });
             });
         });

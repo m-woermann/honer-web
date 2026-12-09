@@ -14,6 +14,11 @@ projectFiles.forEach(projectFile => {
 // Get project ID from URL parameters
 const url = Astro.url;
 const projectId = url.searchParams.get('id');
+const basePath = import.meta.env.BASE_URL;
+const resolveAssetPath = (path: string) => {
+    const cleanPath = path.startsWith('/') ? path.substring(1) : path;
+    return `${basePath}${cleanPath}`;
+};
 
 // Find the selected project or default to first project
 let selectedProject = projectConfigs[projectId || ''] || Object.values(projectConfigs)[0];
@@ -22,8 +27,8 @@ let selectedProject = projectConfigs[projectId || ''] || Object.values(projectCo
 <ImagePageLayout 
     title="Project Details" 
     pageTitle={selectedProject.name}
-    backgroundImage={selectedProject.bannerImage}
-    images={selectedProject.images}
+    backgroundImage={resolveAssetPath(selectedProject.bannerImage)}
+    images={selectedProject.images.map((imagePath: string) => resolveAssetPath(imagePath))}
 >
     <div id="projectContent">
         <div class="text-content">

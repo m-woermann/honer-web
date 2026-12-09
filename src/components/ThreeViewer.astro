@@ -917,7 +917,7 @@ function handleHover(clientX: number, clientY: number) {
                 document.body.style.cursor = 'pointer';
             } else {
                 document.body.style.cursor = 'default';
-            }
+        n}
             
             hoverTimeout = null;
             pendingHoverObject = null;
@@ -1142,7 +1142,7 @@ if (typeof document !== 'undefined') {
                 // Store speaker data in sessionStorage for the detail page
                 sessionStorage.setItem('speakerDetail', JSON.stringify(speakerData));
                 // Navigate to detail page
-                window.location.href = '/speaker-detail';
+                window.location.href = resolveAssetPath('speaker-detail');
             }
         });
     }
@@ -1706,7 +1706,7 @@ if (typeof document !== 'undefined') {
     const productsLinks = document.querySelectorAll('.products-link');
     productsLinks.forEach(link => {
         link.addEventListener('click', () => {
-            window.location.href = '/products';
+            window.location.href = resolveAssetPath('products');
         });
     });
 
@@ -1714,7 +1714,7 @@ if (typeof document !== 'undefined') {
     const projectsLinks = document.querySelectorAll('.projects-link');
     projectsLinks.forEach(link => {
         link.addEventListener('click', () => {
-            window.location.href = '/projects';
+            window.location.href = resolveAssetPath('projects');
         });
     });
 
@@ -1722,7 +1722,7 @@ if (typeof document !== 'undefined') {
     const contactLinks = document.querySelectorAll('.contact-link');
     contactLinks.forEach(link => {
         link.addEventListener('click', () => {
-            window.location.href = '/contact';
+            window.location.href = resolveAssetPath('contact');
         });
     });
 
@@ -1730,7 +1730,7 @@ if (typeof document !== 'undefined') {
     const aboutLinks = document.querySelectorAll('.about-link');
     aboutLinks.forEach(link => {
         link.addEventListener('click', () => {
-            window.location.href = '/about';
+            window.location.href = resolveAssetPath('about');
         });
     });
 
@@ -1738,7 +1738,7 @@ if (typeof document !== 'undefined') {
     const impressumLinks = document.querySelectorAll('.impressum-link');
     impressumLinks.forEach(link => {
         link.addEventListener('click', () => {
-            window.location.href = '/impressum';
+            window.location.href = resolveAssetPath('impressum');
         });
     });
 }

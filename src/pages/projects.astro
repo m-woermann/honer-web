@@ -4,6 +4,11 @@ import StaticPageLayout from '../components/StaticPageLayout.astro';
 
 // Dynamically import all project JSON files from config/projects directories
 const projectFiles = await Astro.glob('../config/projects/*/project.json');
+const basePath = import.meta.env.BASE_URL;
+const resolveAssetPath = (path: string) => {
+    const cleanPath = path.startsWith('/') ? path.substring(1) : path;
+    return `${basePath}${cleanPath}`;
+};
 
 // Create projects array from dynamically imported project configs
 const projects = projectFiles.map(projectFile => {
@@ -20,19 +25,18 @@ const projects = projectFiles.map(projectFile => {
             
             <div class="project-grid">
                 {projects.map((project) => (
-                    <div class="project-card" data-project-id={project.id}>
-                        <div class="project-image" data-image={project.mainImage}></div>
+                    <a class="project-card" href={`${basePath}project-detail?id=${project.id}`}>
+                        <div class="project-image" data-image={resolveAssetPath(project.mainImage)}></div>
                         <div class="project-info">
                             <h3 class="project-name">
                                 <span class="project-title">{project.name}</span>
                             </h3>
                             <p class="project-key-features">{project.keyFeatures}</p>
                         </div>
-                    </div>
+                    </a>
                 ))}
             </div>
         </div>
-    </div>
 
     <style>
         .project-container {
@@ -156,22 +160,6 @@ const projects = projectFiles.map(projectFile => {
                 if (imagePath && imageElement instanceof HTMLElement) {
                     imageElement.style.backgroundImage = `url('${imagePath}')`;
                 }
-            });
-
-            // Add click handlers to project cards
-            const projectCards = document.querySelectorAll('.project-card');
-            projectCards.forEach((card) => {
-                card.addEventListener('click', () => {
-                    const projectId = card.getAttribute('data-project-id');
-                    
-                    if (!projectId) {
-                        console.error('Project ID not found');
-                        return;
-                    }
-                    
-                    // Navigate to project detail page
-                    window.location.href = `/project-detail?id=${projectId}`;
-                });
             });
         });
     </script>

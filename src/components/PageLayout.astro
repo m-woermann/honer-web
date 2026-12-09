@@ -7,6 +7,7 @@ export interface Props {
 }
 
 const { title, pageTitle, description } = Astro.props;
+const homeHref = import.meta.env.BASE_URL;
 ---
 
 <!DOCTYPE html>
@@ -40,7 +41,7 @@ const { title, pageTitle, description } = Astro.props;
         <div class="hidden md:flex absolute left-5 gap-8">
             <button id="backButton" class="font-michroma text-sm font-normal text-horner-green tracking-[2px] uppercase transition-all duration-300 hover:text-horner-green cursor-pointer bg-transparent border-none p-0" 
                     style="text-shadow: none; transition: text-shadow 0.3s ease;">BACK</button>
-            <a href="/" class="font-michroma text-sm font-normal text-horner-green tracking-[2px] uppercase transition-all duration-300 hover:text-horner-green cursor-pointer bg-transparent border-none p-0 no-underline" 
+                <a href={homeHref} class="font-michroma text-sm font-normal text-horner-green tracking-[2px] uppercase transition-all duration-300 hover:text-horner-green cursor-pointer bg-transparent border-none p-0 no-underline" 
                     style="text-shadow: none; transition: text-shadow 0.3s ease;">HOME</a>
         </div>
     </div>
