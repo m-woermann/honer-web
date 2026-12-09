@@ -635,6 +635,9 @@ const speakerStacks = posData.stacks;
 
 // Helper to resolve asset paths relative to base URL
 const resolveAssetPath = (path: string) => {
+    if (!path) return appBasePath;
+    if (path.startsWith('http://') || path.startsWith('https://')) return path;
+    if (path.startsWith(appBasePath)) return path;
     // Remove leading slash if present to avoid double slashes with basePath
     const cleanPath = path.startsWith('/') ? path.substring(1) : path;
     return `${appBasePath}${cleanPath}`;

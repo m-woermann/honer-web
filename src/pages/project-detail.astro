@@ -16,6 +16,9 @@ const url = Astro.url;
 const projectId = url.searchParams.get('id');
 const basePath = import.meta.env.BASE_URL;
 const resolveAssetPath = (path: string) => {
+    if (!path) return basePath;
+    if (path.startsWith('http://') || path.startsWith('https://')) return path;
+    if (path.startsWith(basePath)) return path;
     const cleanPath = path.startsWith('/') ? path.substring(1) : path;
     return `${basePath}${cleanPath}`;
 };
@@ -27,8 +30,8 @@ let selectedProject = projectConfigs[projectId || ''] || Object.values(projectCo
 <ImagePageLayout 
     title="Project Details" 
     pageTitle={selectedProject.name}
-    backgroundImage={resolveAssetPath(selectedProject.bannerImage)}
-    images={selectedProject.images.map((imagePath: string) => resolveAssetPath(imagePath))}
+    backgroundImage={selectedProject.bannerImage}
+    images={selectedProject.images}
 >
     <div id="projectContent">
         <div class="text-content">
